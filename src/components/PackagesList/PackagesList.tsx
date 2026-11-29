@@ -4,6 +4,8 @@ import { HiOutlineBuildingOffice } from "react-icons/hi2";
 
 import { Swiper, SwiperSlide } from "swiper/react";
 import { EffectCoverflow, Autoplay } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/effect-coverflow";
 import { GiCoffeeCup } from "react-icons/gi";
 import { LuCircleParking } from "react-icons/lu";
 import Button from "../Button/Button";

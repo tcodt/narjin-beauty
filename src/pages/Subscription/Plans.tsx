@@ -1,22 +1,14 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import { useNavigate } from "react-router";
 import { motion } from "framer-motion";
 import {
   LuCheck,
   LuX,
-  LuChevronRight,
   LuChevronLeft,
   LuSparkles,
   LuCrown,
   LuCircleCheck,
 } from "react-icons/lu";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination, A11y } from "swiper/modules";
-
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
-
 import {
   usePlans,
   useSubscriptionAccess,
@@ -33,6 +25,9 @@ import {
 import type { Plan } from "../../types/subscription";
 
 type PlanWithMeta = Plan & { is_popular?: boolean };
+
+/** پلن پیشنهادی فقط بر اساس داده‌ی واقعی API علامت می‌خورد */
+const isRecommended = (p: PlanWithMeta) => !!(p.is_recommended || p.is_popular);
 
 interface FeatureRow {
   id: number;
@@ -63,25 +58,23 @@ const splitFeatures = (
 const formatPrice = (price: number) => price.toLocaleString("fa-IR");
 
 const PlansSkeleton: React.FC = () => (
-  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+  <div className="space-y-5" aria-busy="true">
     {[0, 1, 2].map((i) => (
       <div
         key={i}
-        className="animate-pulse rounded-3xl border border-gray-100 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
-        aria-busy="true"
+        className="flex animate-pulse flex-col gap-5 rounded-3xl border border-gray-100 bg-white p-6 md:flex-row dark:border-gray-700 dark:bg-gray-900"
       >
-        <div className="h-5 w-24 rounded bg-gray-200 dark:bg-gray-700" />
-        <div className="mt-4 h-10 w-32 rounded bg-gray-200 dark:bg-gray-700" />
-        <div className="mt-2 h-3 w-20 rounded bg-gray-100 dark:bg-gray-700/60" />
-        <div className="mt-6 space-y-2.5">
+        <div className="space-y-3 md:w-56">
+          <div className="h-5 w-24 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-10 w-32 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-3 w-20 rounded bg-gray-100 dark:bg-gray-700/60" />
+        </div>
+        <div className="grid flex-1 gap-2.5 sm:grid-cols-2">
           {[0, 1, 2, 3].map((j) => (
-            <div
-              key={j}
-              className="h-4 w-full rounded bg-gray-100 dark:bg-gray-700/60"
-            />
+            <div key={j} className="h-4 w-full rounded bg-gray-100 dark:bg-gray-700/60" />
           ))}
         </div>
-        <div className="mt-6 h-10 w-full rounded-xl bg-gray-200 dark:bg-gray-700" />
+        <div className="h-11 rounded-xl bg-gray-200 md:w-44 md:self-center dark:bg-gray-700" />
       </div>
     ))}
   </div>
@@ -118,22 +111,22 @@ const PlanCard: React.FC<PlanCardProps> = ({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
-      className={`relative flex h-full flex-col rounded-3xl p-6 transition-all duration-300 ${surface} ${
+      className={`relative flex w-full flex-col gap-5 rounded-3xl p-5 transition-all duration-300 sm:p-6 md:flex-row md:items-stretch md:gap-6 ${surface} ${
         selected ? "ring-2 ring-offset-2 ring-gray-900 dark:ring-gray-100" : ""
       }`}
       aria-label={`پلن ${plan.title}`}
     >
       {featured && (
         <div
-          className={`absolute -top-3 right-6 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold text-white shadow-md ${themeBgSolid[themeColor]}`}
+          className={`absolute -top-3 start-6 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold text-white shadow-md ${themeBgSolid[themeColor]}`}
         >
           <LuCrown size={12} />
           پیشنهادی
         </div>
       )}
 
-      <header className="mb-5">
-        <h3 className="text-base font-semibold text-gray-500 dark:text-gray-400">
+      <header className="md:w-56 md:shrink-0 md:border-e md:border-gray-100 md:pe-6 dark:md:border-gray-700">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white">
           {plan.title}
         </h3>
 
@@ -173,11 +166,11 @@ const PlanCard: React.FC<PlanCardProps> = ({
         </p>
       </header>
 
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
           شامل
         </p>
-        <ul className="space-y-2.5">
+        <ul className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
           {included.map((row) => (
             <li key={row.id} className="flex items-start gap-2.5 text-sm">
               <span
@@ -242,7 +235,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
         type="button"
         onClick={() => onSelect(plan)}
         aria-label={`انتخاب پلن ${plan.title}`}
-        className={`mt-6 flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-semibold transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transform-none ${
+        className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm md:w-44 md:shrink-0 md:self-center font-semibold transition hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 motion-reduce:transform-none ${
           featured
             ? `text-white shadow-md ${themeBgSolid[themeColor]}`
             : "border border-gray-200 bg-white text-gray-800 hover:border-gray-300 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700"
@@ -262,15 +255,8 @@ const Plans: React.FC = () => {
   // منبع حقیقت: access
   const { data: access } = useSubscriptionAccess();
   const [selectedId, setSelectedId] = React.useState<number | null>(null);
-  const prevRef = useRef<HTMLButtonElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
 
   const panelOk = canUsePanel(access ?? null);
-
-  const featuredIndex = useMemo(() => {
-    const idx = (plans as PlanWithMeta[]).findIndex((p) => p.is_popular);
-    return idx >= 0 ? idx : Math.floor(plans.length / 2);
-  }, [plans]);
 
   const handleSelect = (plan: Plan) => {
     setSelectedId(plan.id);
@@ -279,7 +265,7 @@ const Plans: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-1 pb-12 pt-2">
+    <div className="mx-auto max-w-4xl space-y-8 px-1 pb-12 pt-2">
       <header className="space-y-3 text-center">
         <PageTitle title="پلن‌ها و اشتراک" />
         <p className="mx-auto max-w-lg text-sm leading-6 text-gray-500 dark:text-gray-400">
@@ -308,76 +294,17 @@ const Plans: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="relative">
-          <Swiper
-            modules={[Navigation, Pagination, A11y]}
-            dir="rtl"
-            slidesPerView="auto"
-            spaceBetween={16}
-            navigation={{
-              prevEl: prevRef.current,
-              nextEl: nextRef.current,
-            }}
-            pagination={{
-              clickable: true,
-              el: ".plans-pagination",
-              bulletClass: "plans-bullet",
-              bulletActiveClass: "plans-bullet-active",
-            }}
-            a11y={{ enabled: true }}
-            breakpoints={{
-              768: { slidesPerView: 2 },
-              1024: { slidesPerView: 3 },
-            }}
-            onBeforeInit={(swiper) => {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              const nav = swiper.params.navigation as any;
-              if (nav) {
-                nav.prevEl = prevRef.current;
-                nav.nextEl = nextRef.current;
-              }
-            }}
-            className="pb-14! pt-6!"
-          >
-            {(plans as PlanWithMeta[]).map((plan, index) => (
-              <SwiperSlide
-                key={plan.id}
-                style={{ width: "calc(100vw - 5rem)", maxWidth: 360 }}
-                className="h-auto! min-h-md w-auto! md:w-auto! md:max-w-none!"
-              >
-                <PlanCard
-                  plan={plan}
-                  featured={index === featuredIndex && plans.length > 1}
-                  selected={selectedId === plan.id}
-                  onSelect={handleSelect}
-                  themeColor={themeColor}
-                />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-
-          {plans.length > 1 && (
-            <>
-              <button
-                ref={prevRef}
-                type="button"
-                aria-label="پلن قبلی"
-                className="absolute right-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-md md:flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-              >
-                <LuChevronRight size={18} />
-              </button>
-              <button
-                ref={nextRef}
-                type="button"
-                aria-label="پلن بعدی"
-                className="absolute left-0 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-md md:flex dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-              >
-                <LuChevronLeft size={18} />
-              </button>
-            </>
-          )}
-
-          <div className="plans-pagination mt-2 flex items-center justify-center gap-1.5" />
+        <div className="space-y-6 pt-3">
+          {(plans as PlanWithMeta[]).map((plan) => (
+            <PlanCard
+              key={plan.id}
+              plan={plan}
+              featured={isRecommended(plan)}
+              selected={selectedId === plan.id}
+              onSelect={handleSelect}
+              themeColor={themeColor}
+            />
+          ))}
         </div>
       )}
 

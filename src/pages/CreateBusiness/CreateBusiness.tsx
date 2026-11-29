@@ -16,29 +16,7 @@ import { useAddBusiness } from "../../hooks/business/useAddBusiness";
 import toast from "react-hot-toast";
 import { useUserType } from "../../context/UserTypeContext";
 import { useQueryClient } from "@tanstack/react-query";
-
-/**
- * Live normalizer (used while typing).
- * - lowercases
- * - collapses whitespace/underscores into a single dash
- * - keeps Unicode letters & digits (Persian works)
- * - collapses repeated dashes
- * - trims leading dashes only (keeps a trailing dash while typing,
- *   so the user *sees* the space turn into "-")
- */
-const toSlugLive = (value: string) =>
-  value
-    .toLowerCase()
-    .replace(/[\s_]+/g, "-")
-    .replace(/[^\p{L}\p{N}-]/gu, "")
-    .replace(/-+/g, "-")
-    .replace(/^-+/, "");
-
-/**
- * Final normalizer (used on blur / submit).
- * Same as live, but also trims trailing dashes.
- */
-const toSlug = (value: string) => toSlugLive(value).replace(/-+$/, "");
+import { toSlug, toSlugLive } from "../../utils/slug";
 
 const CreateBusiness: React.FC = () => {
   const {
@@ -174,8 +152,10 @@ const CreateBusiness: React.FC = () => {
                 ref={slugField.ref}
                 value={slugField.value ?? ""}
                 onChange={(e) => {
-                  slugEditedRef.current = true;
-                  slugField.onChange(toSlugLive(e.target.value));
+                  const next = toSlugLive(e.target.value);
+                  // اگر کاربر فیلد را کاملاً خالی کرد، تولید خودکار از نام دوباره فعال می‌شود
+                  slugEditedRef.current = next !== "";
+                  slugField.onChange(next);
                 }}
                 onBlur={(e) => {
                   // Final trim of any trailing dash on blur.
@@ -197,8 +177,9 @@ const CreateBusiness: React.FC = () => {
               </p>
             ) : (
               <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                فقط حروف، اعداد و خط تیره مجاز است. فاصله به‌طور خودکار به{" "}
-                <span className="font-mono">-</span> تبدیل می‌شود. مثال:{" "}
+                آدرس از روی نام کسب‌وکار به‌صورت انگلیسی ساخته می‌شود و می‌توانید
+                آن را ویرایش کنید. فقط حروف انگلیسی، اعداد و{" "}
+                <span className="font-mono">-</span> مجاز است. مثال:{" "}
                 <span className="font-mono" dir="ltr">
                   my-beauty-salon
                 </span>

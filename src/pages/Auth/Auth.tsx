@@ -17,7 +17,7 @@ const Auth: React.FC = () => {
 
   return (
     <section
-      className="relative flex h-screen w-screen items-center justify-center overflow-hidden"
+      className="relative flex min-h-screen w-screen items-center justify-center overflow-y-auto overflow-x-hidden py-6"
       id="auth_bg"
     >
       {/* Soft overlay content card */}
@@ -28,7 +28,7 @@ const Auth: React.FC = () => {
         transition={{ duration: 0.5 }}
       >
         <motion.div
-          className={`mx-auto mb-6 h-28 w-28 overflow-hidden rounded-full border-2 border-${themeColor}-300 bg-${themeColor}-100 shadow-lg`}
+          className={`mx-auto mb-4 h-20 w-20 overflow-hidden sm:mb-6 sm:h-28 sm:w-28 rounded-full border-2 border-${themeColor}-300 bg-${themeColor}-100 shadow-lg`}
           initial={{ scale: 0.9 }}
           animate={{ scale: [1, 1.04, 1] }}
           transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
@@ -40,12 +40,15 @@ const Auth: React.FC = () => {
           />
         </motion.div>
 
-        <h1 className="text-2xl font-bold text-white">سالن زیبایی نارژین</h1>
+        <h1 className="text-xl font-bold leading-9 text-white sm:text-2xl sm:leading-10">
+          مدیریت نوبت و مشتریان سالن، ساده و حرفه‌ای
+        </h1>
         <p className="mt-3 text-sm leading-7 text-zinc-200">
-          برای رزرو نوبت و استفاده از خدمات، وارد حساب خود شوید یا ثبت‌نام کنید.
+          رزرو آنلاین، تقویم نوبت‌ها و پرونده مشتریان در یک پنل فارسی. مشتری
+          هستید؟ نوبت‌هایتان را از همین‌جا رزرو و پیگیری کنید.
         </p>
 
-        <div className="mt-8 flex w-full flex-col gap-3">
+        <div className="mt-6 flex w-full flex-col gap-3">
           <Button type="button" onClick={() => navigate("/login")}>
             ورود به حساب
           </Button>
@@ -57,8 +60,11 @@ const Auth: React.FC = () => {
             ساخت حساب جدید
           </button>
         </div>
+        <p className="mt-4 text-xs leading-6 text-zinc-300">
+          مالکان سالن ۱۴ روز اول را رایگان امتحان می‌کنند.
+        </p>
 
-        <p className="mt-6 text-xs text-zinc-400">
+        <p className="mt-3 text-xs text-zinc-400">
           با ادامه، شرایط استفاده از خدمات را می‌پذیرید.
         </p>
       </motion.div>
