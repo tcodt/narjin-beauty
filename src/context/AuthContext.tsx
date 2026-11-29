@@ -7,7 +7,8 @@ import React, {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { User } from "../types/users";
-import { clearAuthTokens, getUserFromStorage } from "../utils/tokenHelper";
+import { getUserFromStorage, clearAuthTokens } from "../utils/tokenHelper";
+import { logoutUser } from "../services/authService";
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -53,7 +54,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const logout = useCallback(() => {
-    clearAuthTokens();
+    void logoutUser(); // ابطال توکن‌ها در سرور (توکن‌ها همان لحظه محلی پاک می‌شوند)
     setUser(null);
     setIsAuthenticated(false);
     queryClient.clear();

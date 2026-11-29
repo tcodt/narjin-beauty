@@ -59,6 +59,7 @@ const isAuthUrl = (url?: string) => {
     url.includes("/login") ||
     url.includes("/register") ||
     url.includes("/token") ||
+    url.includes("/logout") ||
     url.includes(REFRESH_URL)
   );
 };

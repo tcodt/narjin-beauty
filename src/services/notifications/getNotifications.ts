@@ -1,4 +1,4 @@
-import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
 import { AppNotification, AppNotifications } from "../../types/notifications";
 
 function normalizeOne(raw: unknown): AppNotification | null {
@@ -29,19 +29,10 @@ function normalizeOne(raw: unknown): AppNotification | null {
 export const getNotifications = async (params?: {
   is_read?: boolean;
 }): Promise<AppNotifications> => {
-  const response = await api.get("/notifications/", {
-    params:
-      params?.is_read === undefined ? undefined : { is_read: params.is_read },
-  });
-
-  const data = response.data;
-  const list = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.results)
-      ? data.results
-      : Array.isArray(data?.notifications)
-        ? data.notifications
-        : [];
+  const list = await getAllPages<unknown>(
+    "/notifications/",
+    params?.is_read === undefined ? undefined : { is_read: params.is_read },
+  );
 
   return list.map(normalizeOne).filter(Boolean) as AppNotification[];
 };

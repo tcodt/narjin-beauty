@@ -1,10 +1,9 @@
 import { Comment } from "../../types/comments";
-import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
 
 export const getComments = async (): Promise<Comment[]> => {
   try {
-    const response = await api.get("/comments/");
-    return response.data;
+    return await getAllPages<Comment>("/comments/");
   } catch (error) {
     console.log(error);
     throw error;

@@ -1,4 +1,5 @@
 import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
 import {
   ManualPayment,
   CreateManualPaymentPayload,
@@ -6,8 +7,7 @@ import {
 } from "../../types/payments";
 
 export const getManualPayments = async (): Promise<ManualPayment[]> => {
-  const { data } = await api.get("/payments/manual-payments/");
-  return Array.isArray(data) ? data : [];
+  return getAllPages<ManualPayment>("/payments/manual-payments/");
 };
 
 export const getManualPayment = async (id: number): Promise<ManualPayment> => {

@@ -1,4 +1,5 @@
-import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
+
 
 interface UserPermissionResponse {
   id_user_permission: number;
@@ -17,9 +18,7 @@ export const getUserPermissions = async (): Promise<
   UserPermissionResponse[]
 > => {
   try {
-    const response = await api.get("/acl/user-permissions/");
-
-    return response.data;
+    return await getAllPages<UserPermissionResponse>("/acl/user-permissions/");
   } catch (error) {
     console.error("خطا در دریافت مجوزهای کاربران:", error);
     throw error;

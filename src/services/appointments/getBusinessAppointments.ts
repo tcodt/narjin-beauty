@@ -1,4 +1,4 @@
-import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
 
 export type BusinessAppointment = {
   id: number;
@@ -16,6 +16,5 @@ export type BusinessAppointment = {
 export const getBusinessAppointments = async (): Promise<
   BusinessAppointment[]
 > => {
-  const response = await api.get("/reservations/business/appointments/");
-  return Array.isArray(response.data) ? response.data : [];
+  return getAllPages<BusinessAppointment>("/reservations/business/appointments/");
 };

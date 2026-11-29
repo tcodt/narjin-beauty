@@ -1,10 +1,9 @@
 import { SlotsResponse } from "../../types/slots";
-import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
 
 export const getSlots = async (): Promise<SlotsResponse[]> => {
   try {
-    const response = await api.get("/business/slots/");
-    return response.data;
+    return await getAllPages<SlotsResponse>("/business/slots/");
   } catch (error) {
     console.log("Error while fetching the slots: ", error);
     throw error;

@@ -1,4 +1,5 @@
 import api from "../../../utils/api";
+import { setAccessToken, setRefreshToken } from "../../../utils/tokenHelper";
 import type { ChangePasswordType } from "../../../types/change-password-type";
 
 export const changePassword = async (payload: ChangePasswordType) => {
@@ -7,5 +8,8 @@ export const changePassword = async (payload: ChangePasswordType) => {
     new_password: payload.new_password,
     confirm_password: payload.confirm_password,
   });
+  // بک‌اند بعد از تغییر رمز همهٔ نشست‌های قبلی را باطل می‌کند و توکن تازه برای ادامهٔ همین نشست می‌دهد
+  if (typeof data?.access === "string") setAccessToken(data.access);
+  if (typeof data?.refresh === "string") setRefreshToken(data.refresh);
   return data;
 };

@@ -1,4 +1,5 @@
 import api from "../../utils/api";
+import { getAllPages } from "../../utils/pagination";
 import {
   AppointmentBusiness,
   UpdateAppointmentBusinessPayload,
@@ -30,12 +31,7 @@ function normalizeOne(raw: unknown): AppointmentBusiness | null {
 export const getBusinessAppointments = async (): Promise<
   AppointmentBusiness[]
 > => {
-  const { data } = await api.get("/reservations/business/appointments/");
-  const list = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.results)
-      ? data.results
-      : [];
+  const list = await getAllPages<unknown>("/reservations/business/appointments/");
   return list.map(normalizeOne).filter(Boolean) as AppointmentBusiness[];
 };
 
