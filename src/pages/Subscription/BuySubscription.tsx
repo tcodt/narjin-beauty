@@ -1,5 +1,5 @@
 // src/pages/Subscription/BuySubscription.tsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -423,19 +423,17 @@ const BuySubscription: React.FC = () => {
   const createOrderMutation = useCreateOrder();
   const uploadReceiptMutation = useUploadReceipt();
 
-  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
+  // پلنی که کاربر در صفحهٔ /plans انتخاب کرده؛ مستقیم به مرحلهٔ پرداخت می‌رود
+  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(() => {
+    const saved = Number(sessionStorage.getItem("selected_plan_id"));
+    return saved > 0 ? saved : null;
+  });
+  const [autoFailed, setAutoFailed] = useState(false);
+  const autoStartedRef = useRef(false);
   const [order, setOrder] = useState<SubscriptionOrder | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    const saved = sessionStorage.getItem("selected_plan_id");
-    if (saved) {
-      const id = Number(saved);
-      if (!Number.isNaN(id)) setSelectedPlanId(id);
-    }
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -448,30 +446,55 @@ const BuySubscription: React.FC = () => {
     [plans, selectedPlanId],
   );
 
+  const isOpenStatus = (status: string) =>
+    status === "pending" || status === "awaiting_review";
+
+  // «در انتظار بررسی» = سفارش باز که فیش دارد. سفارش باز بدون فیش هنوز باید پرداخت شود
+  // (بک‌اند هر دو را pending می‌نویسد و فقط receipt_image فرق دارد).
   const hasPendingOrder = useMemo(
-    () =>
-      orders.some(
-        (o) => o.status === "pending" || o.status === "awaiting_review",
-      ),
+    () => orders.some((o) => isOpenStatus(o.status) && !!o.receipt_image),
     [orders],
   );
+  const openOrderWithoutReceipt = useMemo(
+    () => orders.find((o) => isOpenStatus(o.status) && !o.receipt_image) ?? null,
+    [orders],
+  );
+
+  const startOrder = (planId: number, opts?: { silent?: boolean; onFail?: () => void }) => {
+    createOrderMutation.mutate(
+      { plan_id: planId },
+      {
+        onSuccess: (data) => {
+          setOrder(data);
+          sessionStorage.removeItem("selected_plan_id");
+          if (!opts?.silent) toast.success("سفارش ایجاد شد");
+        },
+        onError: () => opts?.onFail?.(),
+      },
+    );
+  };
 
   const handleCreateOrder = () => {
     if (!selectedPlanId) {
       toast.error("لطفاً یک پلن انتخاب کنید");
       return;
     }
-    createOrderMutation.mutate(
-      { plan_id: selectedPlanId },
-      {
-        onSuccess: (data) => {
-          setOrder(data);
-          sessionStorage.removeItem("selected_plan_id");
-          toast.success("سفارش ایجاد شد");
-        },
-      },
-    );
+    startOrder(selectedPlanId);
   };
+
+  // پلن از /plans انتخاب شده یا سفارش فیش‌نداده دارد ← مرحلهٔ «شمارهٔ کارت و آپلود فیش» را مستقیم نشان بده.
+  // ایجاد سفارش در بک‌اند تکراری نمی‌سازد (سفارش باز همان پلن را برمی‌گرداند).
+  const autoPlanId = selectedPlanId ?? openOrderWithoutReceipt?.plan?.id ?? null;
+  const shouldAutoStart =
+    !submitted && !hasPendingOrder && !order && !autoFailed && !!autoPlanId;
+
+  useEffect(() => {
+    if (plansLoading || accessLoading || ordersLoading) return;
+    if (!shouldAutoStart || autoStartedRef.current || !autoPlanId) return;
+    autoStartedRef.current = true;
+    startOrder(autoPlanId, { silent: true, onFail: () => setAutoFailed(true) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plansLoading, accessLoading, ordersLoading, shouldAutoStart, autoPlanId]);
 
   const handleFile = (file: File) => {
     if (preview) URL.revokeObjectURL(preview);
@@ -528,6 +551,8 @@ const BuySubscription: React.FC = () => {
       </div>
     );
   }
+
+  if (shouldAutoStart) return <Loading />;
 
   const step: 1 | 2 = order ? 2 : 1;
 

@@ -41,11 +41,10 @@ const Auth: React.FC = () => {
         </motion.div>
 
         <h1 className="text-xl font-bold leading-9 text-white sm:text-2xl sm:leading-10">
-          مدیریت نوبت و مشتریان سالن، ساده و حرفه‌ای
+          مدیریت حرفه‌ای نوبت و مشتریان سالن
         </h1>
         <p className="mt-3 text-sm leading-7 text-zinc-200">
-          رزرو آنلاین، تقویم نوبت‌ها و پرونده مشتریان در یک پنل فارسی. مشتری
-          هستید؟ نوبت‌هایتان را از همین‌جا رزرو و پیگیری کنید.
+          رزرو آنلاین، تقویم نوبت‌ها و پرونده مشتریان، همه در یک پنل فارسی.
         </p>
 
         <div className="mt-6 flex w-full flex-col gap-3">

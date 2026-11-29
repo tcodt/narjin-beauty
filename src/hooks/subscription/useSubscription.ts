@@ -98,8 +98,8 @@ export const useCreateOrder = () => {
   return useMutation({
     mutationFn: (payload: CreateOrderPayload) => createOrder(payload),
     onSuccess: () => {
+      // ساخت سفارش access را عوض نمی‌کند؛ invalidate آن باعث mount دوبارهٔ صفحه و گم‌شدن state می‌شد
       qc.invalidateQueries({ queryKey: subscriptionKeys.orders });
-      qc.invalidateQueries({ queryKey: subscriptionKeys.access });
     },
     onError: () => toast.error("خطا در ایجاد سفارش"),
   });
@@ -118,7 +118,7 @@ export const useUploadReceipt = () => {
       userNote?: string;
     }) => uploadReceipt(orderId, file, userNote),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: subscriptionKeys.access });
+      // access عوض نمی‌شود (فقط بعد از تأیید ادمین)؛ invalidate آن RoleRoute را دوباره mount می‌کرد و state صفحه را می‌پراند
       qc.invalidateQueries({ queryKey: subscriptionKeys.orders });
       toast.success("فیش ارسال شد. منتظر بررسی ادمین باشید.");
     },
