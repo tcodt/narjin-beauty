@@ -105,6 +105,8 @@ export interface SubscriptionOrder {
   status: SubscriptionOrderStatus;
   tracking_code: string;
   card_number?: string | null;
+  card_bank_name?: string | null;
+  card_holder_name?: string | null;
   receipt_image?: string | null;
   user_note?: string | null;
   admin_note?: string | null;

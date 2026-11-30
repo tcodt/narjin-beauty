@@ -660,9 +660,20 @@ const BuySubscription: React.FC = () => {
                     ltr
                   />
                 ) : (
-                  <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-100 dark:bg-amber-900/20 dark:text-amber-200 dark:ring-amber-800/40">
-                    شماره کارت در پاسخ سرور نبود. در صورت نیاز با پشتیبانی تماس
-                    بگیرید.
+                  <p
+                    role="status"
+                    className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-800 ring-1 ring-amber-100 dark:bg-amber-900/20 dark:text-amber-200 dark:ring-amber-800/40"
+                  >
+                    شمارهٔ کارت واریز هنوز در سیستم تنظیم نشده است. لطفاً قبل از
+                    پرداخت با پشتیبانی نارژین تماس بگیرید و کد پیگیری زیر را اعلام
+                    کنید.
+                  </p>
+                )}
+                {order.card_number && (order.card_bank_name || order.card_holder_name) && (
+                  <p className="px-1 text-xs text-gray-500 dark:text-gray-400">
+                    {[order.card_bank_name, order.card_holder_name && `به نام ${order.card_holder_name}`]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
                 )}
                 <CopyField

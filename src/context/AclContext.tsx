@@ -1,7 +1,7 @@
 // src/context/AclContext.tsx
 import React, { createContext, ReactNode, useContext, useMemo } from "react";
 import { useGetProfile } from "../hooks/profile/useGetProfile";
-import { useGetUserPermissionsById } from "../hooks/permissions/useGetUserPermissionsById";
+import { useGetMyPermissions } from "../hooks/permissions/useGetMyPermissions";
 import { useBusinessMe } from "../hooks/business/useBusinessMe";
 import { useUserType } from "./UserTypeContext";
 import { useFeatures } from "../hooks/subscription/useFeature";
@@ -22,13 +22,12 @@ interface AclContextType {
 
 export interface AclProviderProps {
   children: ReactNode;
-  userId: number | null;
 }
 
 const AclContext = createContext<AclContextType | undefined>(undefined);
 
 const extractPermissionCodes = (
-  data: UserPermissionResponse | undefined,
+  data: UserPermissionResponse | null | undefined,
 ): string[] => {
   if (!data) return [];
 
@@ -44,10 +43,7 @@ const extractPermissionCodes = (
   return [];
 };
 
-export const AclProvider: React.FC<AclProviderProps> = ({
-  children,
-  userId,
-}) => {
+export const AclProvider: React.FC<AclProviderProps> = ({ children }) => {
   const { data: userInfo, isLoading: profileLoading } = useGetProfile();
   const { userType } = useUserType();
 
@@ -66,11 +62,12 @@ export const AclProvider: React.FC<AclProviderProps> = ({
   const isBusinessOwner =
     isOwnerFlag || (hasBusiness && businessMe?.is_active !== false);
 
-  // ACL کلاسیک فقط برای کارمند (نه owner)
+  // ACL کلاسیک فقط برای کارمند (نه owner/سوپریوزر)؛ از endpoint «خودِ کاربر» می‌خواند، نه لیست مدیریتی.
+  // تا مشخص نشدن نقش (پروفایل و کسب‌وکار) درخواست نمی‌زند.
+  const roleResolved = !profileLoading && !(shouldCheckBusiness && businessLoading);
+  const needsClassicAcl = roleResolved && !isBusinessOwner && !isSuperuser;
   const { data: userPermissionData, isLoading: permissionsLoading } =
-    useGetUserPermissionsById(
-      !isBusinessOwner && !isSuperuser && userId ? userId : 0,
-    );
+    useGetMyPermissions(needsClassicAcl);
 
   // فیچر/پرمیشن اشتراک فقط برای صاحب سالن
   const {
@@ -115,7 +112,7 @@ export const AclProvider: React.FC<AclProviderProps> = ({
     profileLoading ||
     (shouldCheckBusiness && businessLoading) ||
     (isBusinessOwner && featuresLoading) ||
-    (!isBusinessOwner && !!userId && permissionsLoading);
+    (needsClassicAcl && permissionsLoading);
 
   const value: AclContextType = {
     userPermissions,

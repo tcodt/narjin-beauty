@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -7,6 +7,12 @@ interface BeforeInstallPromptEvent extends Event {
 
 const DISMISS_KEY = "pwa-install-dismissed-at";
 const DISMISS_DAYS = 7;
+
+const isDismissedRecently = () => {
+  const at = localStorage.getItem(DISMISS_KEY);
+  if (!at) return false;
+  return (Date.now() - Number(at)) / (1000 * 60 * 60 * 24) < DISMISS_DAYS;
+};
 
 export function usePwaInstall() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
@@ -27,19 +33,13 @@ export function usePwaInstall() {
       return;
     }
 
-    const dismissedAt = localStorage.getItem(DISMISS_KEY);
-    if (dismissedAt) {
-      const days = (Date.now() - Number(dismissedAt)) / (1000 * 60 * 60 * 24);
-      if (days < DISMISS_DAYS) {
-        setCanShow(false);
-      } else {
-        setCanShow(true);
-      }
-    } else {
-      setCanShow(true);
-    }
+    setCanShow(!isDismissedRecently());
 
+    // رویداد فقط وقتی نگه داشته (preventDefault) می‌شود که بنر نصب خودمان قابل‌نمایش باشد و
+    // دکمهٔ آن prompt() را صدا بزند. اگر کاربر اخیراً بنر را بسته، رویداد را رها می‌کنیم
+    // (نه رابط بدون trigger داریم و نه نصب را به کاربر تحمیل می‌کنیم).
     const onBeforeInstall = (e: Event) => {
+      if (isDismissedRecently()) return;
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
     };
@@ -59,10 +59,21 @@ export function usePwaInstall() {
     };
   }, []);
 
+  const promptingRef = useRef(false);
+
   const promptInstall = useCallback(async () => {
-    if (!deferred) return false;
-    await deferred.prompt();
-    const { outcome } = await deferred.userChoice;
+    // prompt() فقط یک‌بار برای هر رویداد مجاز است؛ کلیک تکراری/هم‌زمان را نادیده بگیر
+    if (!deferred || promptingRef.current) return false;
+    promptingRef.current = true;
+    let outcome: "accepted" | "dismissed";
+    try {
+      await deferred.prompt();
+      ({ outcome } = await deferred.userChoice);
+    } catch {
+      outcome = "dismissed";
+    } finally {
+      promptingRef.current = false;
+    }
     setDeferred(null);
     if (outcome === "accepted") {
       setIsInstalled(true);
@@ -74,6 +85,7 @@ export function usePwaInstall() {
 
   const dismiss = useCallback(() => {
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
+    setDeferred(null);
     setCanShow(false);
   }, []);
 
@@ -83,6 +95,7 @@ export function usePwaInstall() {
       DISMISS_KEY,
       String(Date.now() - (DISMISS_DAYS - 1) * 24 * 60 * 60 * 1000),
     );
+    setDeferred(null);
     setCanShow(false);
   }, []);
 
