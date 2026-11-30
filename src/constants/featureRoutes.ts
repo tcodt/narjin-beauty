@@ -3,17 +3,20 @@
  *
  * مهم:
  * - کلیدها باید دقیقاً با key برگشتی از /landing/subscription/access/ یکی باشند.
+ * - کلیدهای بستهٔ بک‌اند (acl/permissions.py ← FEATURE_BUNDLES):
+ *   business_core (همیشه فعال)، services، employees، reservations، working_hours، packages، sliders، payment_cards.
  * - این فایل فقط برای Route Guard و Sidebar است.
  * - لیست مجاز بودن فیچر را هرگز از اینجا نگیرید؛ همیشه از useFeatures استفاده کنید.
  */
 export const FEATURE_ROUTE_MAP: Record<string, string | null> = {
   // مدیریت نوبت‌ها
-  "/manage-appointments": "appointments",
-  "/available-times": "appointments",
-  "/working-time": "appointments",
-  "/owner-appointment": "appointments",
-  "/update-appointment": "appointments",
-  "/update-slots": "appointments",
+  "/manage-appointments": "reservations",
+  "/owner-appointment": "reservations",
+  "/update-appointment": "reservations",
+  // بازه‌های زمانی رزرو جزو بستهٔ «خدمات و زمان‌های قابل رزرو» هستند
+  "/available-times": "services",
+  "/update-slots": "services",
+  "/working-time": "working_hours",
 
   // پرسنل
   "/manage-employees": "employees",
@@ -21,22 +24,22 @@ export const FEATURE_ROUTE_MAP: Record<string, string | null> = {
   // خدمات
   "/manage-services": "services",
 
-  // مشتریان
-  "/customers-list": "customers",
+  // مشتریان (بستهٔ پایهٔ همیشه‌فعال)
+  "/customers-list": "business_core",
 
   // پرداخت
-  "/manual-payments": "payments",
-  "/bank-cards": "payments",
-  "/submit-manual-payment": "payments",
+  "/manual-payments": "payment_cards",
+  "/bank-cards": "payment_cards",
+  "/submit-manual-payment": "payment_cards",
 
   // پروفایل سالن
-  "/business-logo": "salon_profile",
-  "/sliders": "salon_profile",
+  "/business-logo": "business_core",
+  "/sliders": "sliders",
   "/packages": "packages",
 
-  // رزرو آنلاین
-  "/reserve": "online_booking",
-  "/booking-qr": "online_booking",
+  // رزرو آنلاین (QR و لینک رزرو؛ بستهٔ پایه)
+  "/reserve": "business_core",
+  "/booking-qr": "business_core",
 
   // بدون محدودیت فیچر
   "/dashboard": null,
@@ -71,14 +74,14 @@ export function getFeatureKeyForPath(pathname: string): string | null {
  * اگر بک‌اند کلید جدیدی اضافه کرد، لازم نیست این object را حتماً آپدیت کنید.
  */
 export const FEATURE = {
+  businessCore: "business_core",
   employees: "employees",
   packages: "packages",
   services: "services",
-  customers: "customers",
-  appointments: "appointments",
-  payments: "payments",
-  salonProfile: "salon_profile",
-  onlineBooking: "online_booking",
+  reservations: "reservations",
+  workingHours: "working_hours",
+  sliders: "sliders",
+  paymentCards: "payment_cards",
 } as const;
 
 export type KnownFeatureKey = (typeof FEATURE)[keyof typeof FEATURE];

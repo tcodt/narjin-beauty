@@ -64,7 +64,7 @@ const AvailableTimes: React.FC = () => {
   >("all");
 
   const { hasFeature, isLoading: featureLoading } = useHasFeature(
-    FEATURE.appointments,
+    FEATURE.services, // بازه‌های زمانی در بستهٔ «خدمات و زمان‌های قابل رزرو»
   );
 
   const { data: slots, isPending, isError } = useGetSlots();

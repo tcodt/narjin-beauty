@@ -97,3 +97,10 @@ test("redirect to /plans only for owners; employees see a message instead", () =
   assert.equal(gate({ panelOk: false, redirectOnLocked: true, role: "employee" }).redirect, false);
   assert.equal(gate({ isLocked: true }).redirect, false);
 });
+
+test("a key no Feature defines is not locked by the plan; a locked key stays locked", () => {
+  const idx = buildFeatureIndex(base);
+  assert.equal(hasFeatureKey(idx, true, "some_unknown_key"), true);
+  assert.equal(hasFeatureKey(idx, true, "packages"), false); // صراحتاً قفل
+  assert.equal(hasFeatureKey(idx, false, "some_unknown_key"), false); // اشتراک منقضی
+});

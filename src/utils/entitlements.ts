@@ -44,6 +44,12 @@ export const buildFeatureIndex = (
   };
 };
 
+/**
+ * منو/بخش باز است اگر اشتراک معتبر باشد و ویژگی صراحتاً «قفل» نباشد.
+ * کلیدی که هیچ ویژگی‌ای در سرور برایش تعریف نشده (نه فعال نه قفل) توسط پلن محدود نمی‌شود؛
+ * دسترسی واقعی را همیشه بک‌اند (ACL + اشتراک) اعمال می‌کند. این از قفل‌شدن بی‌دلیل منو
+ * در اثر ناهماهنگی کلیدها جلوگیری می‌کند.
+ */
 export const hasFeatureKey = (
   index: FeatureIndex,
   panelOk: boolean,
@@ -51,7 +57,9 @@ export const hasFeatureKey = (
 ): boolean => {
   if (!key) return panelOk;
   if (!panelOk) return false;
-  return index.allowedKeys.has(key.toLowerCase());
+  const k = key.toLowerCase();
+  if (index.allowedKeys.has(k)) return true;
+  return !isLockedKey(index, k);
 };
 
 export const hasPermissionCode = (
