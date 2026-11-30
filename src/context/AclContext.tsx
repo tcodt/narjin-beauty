@@ -62,24 +62,27 @@ export const AclProvider: React.FC<AclProviderProps> = ({ children }) => {
   const isBusinessOwner =
     isOwnerFlag || (hasBusiness && businessMe?.is_active !== false);
 
-  // ACL کلاسیک فقط برای کارمند (نه owner/سوپریوزر)؛ از endpoint «خودِ کاربر» می‌خواند، نه لیست مدیریتی.
-  // تا مشخص نشدن نقش (پروفایل و کسب‌وکار) درخواست نمی‌زند.
+  // اشتراک سالن (فیچرها/مجوزهای مؤثر) برای مالک و «کارمند» از یک endpoint می‌آید؛
+  // برای کارمند، permissions سمت سرور = مجوزهای نقش ∩ ویژگی‌های اشتراک سالن.
   const roleResolved = !profileLoading && !(shouldCheckBusiness && businessLoading);
-  const needsClassicAcl = roleResolved && !isBusinessOwner && !isSuperuser;
-  const { data: userPermissionData, isLoading: permissionsLoading } =
-    useGetMyPermissions(needsClassicAcl);
-
-  // فیچر/پرمیشن اشتراک فقط برای صاحب سالن
   const {
     permissions: subscriptionPermissions,
-    isLoading: featuresLoading,
+    isInitialLoading: featuresLoading,
     panelOk,
-  } = useFeatures(isBusinessOwner && !isSuperuser);
+    role: accessRole,
+  } = useFeatures(!isSuperuser && roleResolved);
+  const isEmployeeByAccess = accessRole === "employee";
 
+  // ACL کلاسیک (مجوزهای خودِ کاربر) فقط برای کاربرانی که از اشتراک سالن دسترسی نمی‌گیرند
+  // (مثلاً مشتری با نقش)؛ مالک، سوپریوزر و کارمند سالن درخواست اضافه نمی‌زنند.
+  const needsClassicAcl =
+    roleResolved && !featuresLoading && !isBusinessOwner && !isSuperuser && !isEmployeeByAccess;
+  const { data: userPermissionData, isLoading: permissionsLoading } =
+    useGetMyPermissions(needsClassicAcl);
   const userPermissions = useMemo<string[]>(() => {
     if (isSuperuser) return Object.values(PermissionsList);
 
-    if (isBusinessOwner) {
+    if (isBusinessOwner || isEmployeeByAccess) {
       return subscriptionPermissions;
     }
 
@@ -87,6 +90,7 @@ export const AclProvider: React.FC<AclProviderProps> = ({ children }) => {
   }, [
     isSuperuser,
     isBusinessOwner,
+    isEmployeeByAccess,
     subscriptionPermissions,
     userPermissionData,
   ]);
@@ -100,7 +104,7 @@ export const AclProvider: React.FC<AclProviderProps> = ({ children }) => {
   const hasPermission = (permission: string | PermissionsList): boolean => {
     if (isSuperuser) return true;
 
-    if (isBusinessOwner) {
+    if (isBusinessOwner || isEmployeeByAccess) {
       if (!panelOk) return false;
       return userPermissions.includes(permission);
     }
@@ -111,7 +115,7 @@ export const AclProvider: React.FC<AclProviderProps> = ({ children }) => {
   const isLoading =
     profileLoading ||
     (shouldCheckBusiness && businessLoading) ||
-    (isBusinessOwner && featuresLoading) ||
+    (!isSuperuser && roleResolved && featuresLoading) ||
     (needsClassicAcl && permissionsLoading);
 
   const value: AclContextType = {

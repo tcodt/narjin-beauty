@@ -16,6 +16,8 @@ interface FeatureLockedProps {
   ctaPath?: string;
   /** نمایش دکمه بازگشت */
   showBack?: boolean;
+  /** نمایش دکمهٔ ارتقا (برای کارمند false: او پلن نمی‌خرد) */
+  showUpgrade?: boolean;
 }
 
 const FeatureLocked: React.FC<FeatureLockedProps> = ({
@@ -25,6 +27,7 @@ const FeatureLocked: React.FC<FeatureLockedProps> = ({
   ctaLabel = "مشاهده پلن‌ها و ارتقا",
   ctaPath = "/plans",
   showBack = true,
+  showUpgrade = true,
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -67,15 +70,17 @@ const FeatureLocked: React.FC<FeatureLockedProps> = ({
       </div>
 
       <div className="flex flex-col items-center gap-3 sm:flex-row">
-        <Button
-          className={`${themeBgSolid[themeColor]} text-white shadow-sm`}
-          onClick={handleUpgrade}
-        >
-          <span className="inline-flex items-center gap-2">
-            <LuSparkles size={16} />
-            {ctaLabel}
-          </span>
-        </Button>
+        {showUpgrade && (
+          <Button
+            className={`${themeBgSolid[themeColor]} text-white shadow-sm`}
+            onClick={handleUpgrade}
+          >
+            <span className="inline-flex items-center gap-2">
+              <LuSparkles size={16} />
+              {ctaLabel}
+            </span>
+          </Button>
+        )}
 
         {showBack && (
           <button

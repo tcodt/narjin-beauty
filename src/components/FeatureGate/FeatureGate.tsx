@@ -4,6 +4,7 @@ import { getFeatureKeyForPath } from "../../constants/featureRoutes";
 import FeatureLocked from "../FeatureLocked/FeatureLocked";
 import Loading from "../Loading/Loading";
 import { useFeatures } from "../../hooks/subscription/useFeature";
+import { gateDecision, lockedNotice } from "../../utils/entitlements";
 
 interface FeatureGateProps {
   children: React.ReactNode;
@@ -25,85 +26,51 @@ const FeatureGate: React.FC<FeatureGateProps> = ({
   redirectOnLocked = false,
 }) => {
   const { pathname } = useLocation();
-  const { hasFeature, isLocked, isLoading, panelOk, status, getFeature } =
+  const { hasFeature, isLocked, isLoading, panelOk, status, getFeature, role, access } =
     useFeatures();
 
   const key =
     featureKey !== undefined ? featureKey : getFeatureKeyForPath(pathname);
 
-  if (isLoading) {
-    return <Loading />;
-  }
+  const decision = gateDecision({
+    isLoading,
+    panelOk,
+    status,
+    key,
+    isLocked: isLocked(key),
+    hasFeature: hasFeature(key),
+    redirectOnLocked,
+    role,
+  });
 
-  // اشتراک مسدود / منقضی
-  if (!panelOk || status === "blocked") {
-    if (redirectOnLocked) {
-      return (
-        <Navigate
-          to="/plans"
-          replace
-          state={{ from: pathname, reason: "subscription_required" }}
-        />
-      );
-    }
+  if (decision.kind === "loading") return <Loading />;
+  if (decision.kind === "allow") return <>{children}</>;
+
+  if (decision.redirect) {
     return (
-      <FeatureLocked
-        title="اشتراک شما منقضی شده"
-        description="برای ادامه استفاده از پنل، یک پلن فعال تهیه کنید."
+      <Navigate
+        to="/plans"
+        replace
+        state={{
+          from: pathname,
+          ...(decision.kind === "expired"
+            ? { reason: "subscription_required" }
+            : { lockedFeature: key }),
+        }}
       />
     );
   }
 
-  // مسیر بدون فیچر
-  if (key === null || key === undefined) {
-    return <>{children}</>;
-  }
-
-  // فیچر در locked_features
-  if (isLocked(key)) {
-    const feature = getFeature(key);
-    if (redirectOnLocked) {
-      return (
-        <Navigate
-          to="/plans"
-          replace
-          state={{ from: pathname, lockedFeature: key }}
-        />
-      );
-    }
-    return (
-      <FeatureLocked
-        title={
-          feature?.title
-            ? `قابلیت «${feature.title}» در پلن فعلی فعال نیست`
-            : "این قابلیت در پلن فعلی فعال نیست"
-        }
-        description="برای استفاده از این بخش، پلن مناسب را انتخاب کنید."
-      />
-    );
-  }
-
-  // فیچر در features نیست
-  if (!hasFeature(key)) {
-    if (redirectOnLocked) {
-      return (
-        <Navigate
-          to="/plans"
-          replace
-          state={{ from: pathname, lockedFeature: key }}
-        />
-      );
-    }
-    return (
-      <FeatureLocked
-        title="این قابلیت در پلن فعلی فعال نیست"
-        description="برای استفاده از این بخش، پلن مناسب را انتخاب کنید."
-        featureKey={key}
-      />
-    );
-  }
-
-  return <>{children}</>;
+  const feature = key ? getFeature(key) : undefined;
+  const notice = lockedNotice(access, decision.kind === "expired" ? undefined : feature?.title);
+  return (
+    <FeatureLocked
+      title={notice.title}
+      description={notice.description}
+      showUpgrade={notice.showUpgrade}
+      featureKey={decision.kind === "expired" ? undefined : key}
+    />
+  );
 };
 
 export default FeatureGate;

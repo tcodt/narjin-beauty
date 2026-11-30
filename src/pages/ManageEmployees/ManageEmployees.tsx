@@ -10,6 +10,7 @@ import Button from "../../components/Button/Button";
 import { useAddEmployee } from "../../hooks/employees/useAddEmployee";
 import { useUpdateEmployee } from "../../hooks/employees/useUpdateEmployee";
 import PageTitle from "../../components/PageTitle/PageTitle";
+import LimitBadge from "../../components/LimitBadge/LimitBadge";
 import { ThemeColorName, useThemeColor } from "../../context/ThemeColor";
 import Dropdown from "../../components/Dropdown/Dropdown";
 import { motion } from "framer-motion";
@@ -416,6 +417,7 @@ const ManageEmployees: React.FC = () => {
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <div>
           <PageTitle title="آرایشگران" />
+          <LimitBadge limitKey="max_employees" unit="آرایشگر" />
         </div>
         <Dropdown
           isAddOpen={isAddOpen}

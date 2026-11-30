@@ -1,19 +1,21 @@
 import { useMemo } from "react";
 import { useSubscriptionAccess } from "./useSubscription";
-import type {
-  SubscriptionAccess,
-  AccessFeature,
-} from "../../types/subscription";
+import {
+  buildFeatureIndex,
+  canUsePanel,
+  hasFeatureKey,
+  hasPermissionCode,
+  isLockedKey,
+  limitReached,
+} from "../../utils/entitlements";
+import type { AccessFeature, AccessLimit } from "../../types/subscription";
 
-export const canUsePanel = (access?: SubscriptionAccess | null): boolean => {
-  if (!access) return false;
-  if (typeof access.can_use_panel === "boolean") return access.can_use_panel;
-  return access.status === "trial" || access.status === "paid";
-};
+export { canUsePanel } from "../../utils/entitlements";
 
 /**
- * منبع حقیقت فیچر و پرمیشن از access endpoint
- * کلیدها کاملاً از backend می‌آیند — هیچ hardcode نداریم
+ * منبع حقیقت فیچر، سقف و پرمیشن از access endpoint (برای مالک و کارمند).
+ * کلیدها کاملاً از backend می‌آیند — هیچ hardcode نداریم.
+ * برای کارمند: permissions = نقش ∩ اشتراک سالن (محاسبه در بک‌اند).
  */
 export const useFeatures = (enabled = true) => {
   const {
@@ -24,69 +26,54 @@ export const useFeatures = (enabled = true) => {
   } = useSubscriptionAccess(enabled);
 
   const panelOk = canUsePanel(access);
-
-  const { allowedKeys, featureMap, features, lockedFeatures, permissions } =
-    useMemo(() => {
-      const list: AccessFeature[] = access?.features ?? [];
-      const map = new Map<string, AccessFeature>();
-      const keys = new Set<string>();
-
-      for (const item of list) {
-        const key = item?.key?.trim();
-        if (!key) continue;
-        const normalized = key.toLowerCase();
-        map.set(normalized, item);
-        keys.add(normalized);
-      }
-
-      return {
-        allowedKeys: keys,
-        featureMap: map,
-        features: list,
-        lockedFeatures: access?.locked_features ?? [],
-        permissions: access?.permissions ?? [],
-      };
-    }, [access]);
+  const index = useMemo(() => buildFeatureIndex(access), [access]);
+  const { allowedKeys, featureMap, features, lockedFeatures, permissions, limits } =
+    index;
 
   /** نمایش منو / بخش: وجود کلید در features */
-  const hasFeature = (key?: string | null): boolean => {
-    if (!key) return panelOk;
-    if (!panelOk) return false;
-    return allowedKeys.has(key.toLowerCase());
-  };
+  const hasFeature = (key?: string | null): boolean =>
+    hasFeatureKey(index, panelOk, key);
 
   /** دسترسی دقیق (مثلاً دکمهٔ حذف) */
-  const hasPermission = (code?: string | null): boolean => {
-    if (!code) return panelOk;
-    if (!panelOk) return false;
-    return permissions.includes(code);
-  };
+  const hasPermission = (code?: string | null): boolean =>
+    hasPermissionCode(index, panelOk, code);
 
   /** قابلیت قفل‌شده → نمایش «ارتقا» */
-  const isLocked = (key?: string | null): boolean => {
-    if (!key) return false;
-    return lockedFeatures.some(
-      (f) => f.key.toLowerCase() === key.toLowerCase(),
-    );
-  };
+  const isLocked = (key?: string | null): boolean => isLockedKey(index, key);
 
   const getFeature = (key: string): AccessFeature | undefined =>
     featureMap.get(key.toLowerCase());
 
+  /** سقف و مصرف یک محدودیت عددی (مثلاً "max_employees")؛ null اگر تعریف نشده */
+  const getLimit = (limitKey: string): AccessLimit | null =>
+    limits[limitKey] ?? null;
+
+  const isLimitReached = (limitKey: string): boolean =>
+    limitReached(limits[limitKey]);
+
   return {
     isLoading: isLoading || isFetching,
+    /** فقط بارگذاری اولیه (refetch پس‌زمینه نباید UI را unmount کند) */
+    isInitialLoading: isLoading,
     isError,
     panelOk,
     status: access?.status ?? null,
+    state: access?.state ?? null,
+    role: access?.role ?? null,
+    source: access?.source ?? null,
+    period: access?.period ?? null,
     daysRemaining: access?.days_remaining ?? null,
     features,
     lockedFeatures,
     permissions,
+    limits,
     allowedKeys,
     hasFeature,
     hasPermission,
     isLocked,
     getFeature,
+    getLimit,
+    isLimitReached,
     access: access ?? null,
   };
 };

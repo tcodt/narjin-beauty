@@ -67,8 +67,10 @@ const Sidebar: React.FC = () => {
     hasFeature,
     isLocked,
     panelOk,
+    role: accessRole,
     isLoading: featuresLoading,
   } = useFeatures();
+  const isEmployee = accessRole === "employee";
 
   useEffect(() => {
     setIsSidebarOpen(false);
@@ -244,11 +246,22 @@ const Sidebar: React.FC = () => {
           return { ...item, locked, featureKey };
         }
 
+        // کارمند: قابلیتی که سالن نخریده (در locked_features بک‌اند) نمایش داده نمی‌شود؛
+        // کارمند پلن نمی‌خرد، پس «قفل + ارتقا» معنا ندارد. (دسترسی واقعی را بک‌اند اعمال می‌کند.)
+        if (isEmployee && panelOk === false) {
+          return { ...item, locked: true, featureKey, hidden: true };
+        }
+        if (isEmployee && isLocked(featureKey)) {
+          return { ...item, locked: false, featureKey, hidden: true };
+        }
+
         return { ...item, locked: false, featureKey };
-      });
+      })
+      .filter((item) => !("hidden" in item && item.hidden));
   }, [
     navItems,
     isOwner,
+    isEmployee,
     isSuperuser,
     hasPermission,
     panelOk,

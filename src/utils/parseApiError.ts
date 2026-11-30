@@ -30,17 +30,26 @@ export function parseApiError(error: unknown): string {
   // داخل parseApiError، بخش 403 را این‌طور کنید:
 
   if (status === 403) {
+    // بک‌اند: {detail: "متن", code: "..."}؛ شکل قدیمی {detail: {code}} هم پشتیبانی می‌شود
+    const body = (typeof data === "object" && data ? data : {}) as {
+      code?: string;
+      detail?: unknown;
+    };
     const code =
-      typeof data === "object" &&
-      data &&
-      "detail" in data &&
-      typeof (data as { detail?: unknown }).detail === "object"
-        ? ((data as { detail?: { code?: string; message?: string } }).detail
-            ?.code as string | undefined)
-        : undefined;
+      body.code ??
+      (typeof body.detail === "object" && body.detail
+        ? (body.detail as { code?: string }).code
+        : undefined);
 
     if (code === "subscription_required") {
       return "برای استفاده از این بخش نیاز به اشتراک فعال دارید.";
+    }
+    // سقف پلن / ویژگی خارج از پلن: پیام سرور برای کاربر قابل‌فهم است
+    if (
+      (code === "feature_limit_exceeded" || code === "feature_not_available") &&
+      typeof body.detail === "string"
+    ) {
+      return body.detail;
     }
 
     if (

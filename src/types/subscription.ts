@@ -29,6 +29,38 @@ export interface AccessFeature {
   is_core?: boolean;
   permissions?: string[];
   description?: string;
+  /** سقف عددی این ویژگی (null = نامحدود) و مصرف فعلی؛ فقط وقتی limit_key دارد */
+  limit_key?: string | null;
+  limit?: number | null;
+  used?: number;
+}
+
+/** سقف و مصرف یک محدودیت عددی (مثلاً max_employees) */
+export interface AccessLimit {
+  label: string;
+  feature: string;
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+}
+
+export type SubscriptionState =
+  | "none"
+  | "pending"
+  | "trial"
+  | "active"
+  | "expired"
+  | "canceled";
+
+export type AccessRole = "owner" | "employee";
+
+export interface AccessPeriod {
+  starts_at: string;
+  ends_at: string;
+  source: "purchase" | "trial" | "admin_grant" | "legacy";
+  plan_title: string;
+  plan_price: number;
+  plan_duration_days: number;
 }
 
 export interface LockedFeature {
@@ -43,6 +75,13 @@ export interface LockedFeature {
  */
 export interface SubscriptionAccess {
   status: SubscriptionAccessStatus;
+  /** وضعیت کاربرپسند: pending | trial | active | expired | canceled | none */
+  state?: SubscriptionState;
+  /** مالک سالن یا کارمند (برای کارمند permissions = نقش ∩ اشتراک سالن) */
+  role?: AccessRole;
+  source?: AccessPeriod["source"] | null;
+  period?: AccessPeriod | null;
+  limits?: Record<string, AccessLimit>;
   can_use_panel: boolean;
   days_remaining?: number | null;
   trial_end?: string | null;
