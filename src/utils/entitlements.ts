@@ -5,12 +5,20 @@ import type {
   SubscriptionAccess,
 } from "../types/subscription";
 
-/** منطق خالصِ دسترسی بر پایهٔ پاسخ GET /landing/subscription/access/ (بدون React؛ قابل تست) */
-
 export const canUsePanel = (access?: SubscriptionAccess | null): boolean => {
   if (!access) return false;
   if (typeof access.can_use_panel === "boolean") return access.can_use_panel;
-  return access.status === "trial" || access.status === "paid";
+
+  const status = String(access.status ?? "").toLowerCase();
+  const state = String(access.state ?? "").toLowerCase();
+
+  if (status === "blocked") return false;
+  if (state === "expired" || state === "canceled" || state === "none") {
+    return false;
+  }
+  if (status === "trial" || status === "paid") return true;
+  if (state === "trial" || state === "active") return true;
+  return false;
 };
 
 export interface FeatureIndex {
@@ -44,12 +52,11 @@ export const buildFeatureIndex = (
   };
 };
 
-/**
- * منو/بخش باز است اگر اشتراک معتبر باشد و ویژگی صراحتاً «قفل» نباشد.
- * کلیدی که هیچ ویژگی‌ای در سرور برایش تعریف نشده (نه فعال نه قفل) توسط پلن محدود نمی‌شود؛
- * دسترسی واقعی را همیشه بک‌اند (ACL + اشتراک) اعمال می‌کند. این از قفل‌شدن بی‌دلیل منو
- * در اثر ناهماهنگی کلیدها جلوگیری می‌کند.
- */
+export const isLockedKey = (index: FeatureIndex, key?: string | null) =>
+  !!key &&
+  index.lockedFeatures.some((f) => f.key.toLowerCase() === key.toLowerCase());
+
+/** باز است اگر پنل OK باشد و صراحتاً در locked_features نباشد */
 export const hasFeatureKey = (
   index: FeatureIndex,
   panelOk: boolean,
@@ -72,14 +79,9 @@ export const hasPermissionCode = (
   return index.permissions.includes(code);
 };
 
-export const isLockedKey = (index: FeatureIndex, key?: string | null) =>
-  !!key &&
-  index.lockedFeatures.some((f) => f.key.toLowerCase() === key.toLowerCase());
-
 export const limitReached = (limit?: AccessLimit | null): boolean =>
   !!limit && limit.limit !== null && limit.used >= limit.limit;
 
-/** متن قفل: مالک «ارتقا» می‌بیند؛ کارمند فقط پیام «با مدیر سالن هماهنگ کنید» (بدون دکمهٔ ارتقا). */
 export const lockedNotice = (
   access: SubscriptionAccess | null | undefined,
   featureTitle?: string,
@@ -89,7 +91,10 @@ export const lockedNotice = (
   const name = featureTitle ? `«${featureTitle}»` : "این قابلیت";
   if (expired) {
     return {
-      title: access?.state === "canceled" ? "اشتراک لغو شده است" : "اشتراک منقضی شده است",
+      title:
+        access?.state === "canceled"
+          ? "اشتراک لغو شده است"
+          : "اشتراک منقضی شده است",
       description: employee
         ? "اشتراک سالن فعال نیست. با مدیر سالن هماهنگ کنید."
         : "برای ادامه استفاده از پنل، یک پلن فعال تهیه کنید.",
@@ -107,10 +112,6 @@ export const lockedNotice = (
 
 export type GateKind = "loading" | "allow" | "expired" | "locked" | "missing";
 
-/**
- * تصمیم Route Guard (خالص و قابل تست). redirect فقط برای مالک است؛
- * کارمند به /plans (صفحهٔ مخصوص مالک) هدایت نمی‌شود و پیام قفل می‌بیند.
- */
 export const gateDecision = (args: {
   isLoading: boolean;
   panelOk: boolean;

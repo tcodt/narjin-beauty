@@ -5,6 +5,7 @@ import { LuKeyRound, LuPalette, LuBell } from "react-icons/lu";
 import PageTitle from "../../components/PageTitle/PageTitle";
 import { ChangePasswordSection } from "../../components/Settings/sections/ChangePasswordSection";
 import ColorPicker from "../../components/ColorPicker/ColorPicker";
+import { BannerPrefsSection } from "../../components/Settings/sections/BannerPrefsSection";
 
 /* -------------------------------------------------------------------------- */
 /* Section registry                                                           */
@@ -43,8 +44,8 @@ const SECTIONS: SectionDef[] = [
     id: "notifications",
     label: "اعلان‌ها",
     icon: LuBell,
-    render: () => null, // future
-    available: false,
+    render: () => <BannerPrefsSection />,
+    available: true,
   },
 ];
 

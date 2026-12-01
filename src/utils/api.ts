@@ -11,14 +11,11 @@ import {
   setAccessToken,
 } from "./tokenHelper";
 
-/** مسیر رفرش — در صورت تفاوت با بک‌اند فقط همین را عوض کنید */
 const REFRESH_URL =
   import.meta.env.VITE_TOKEN_REFRESH_URL || "/accounts/token/refresh/";
 
 const api: AxiosInstance = axios.create({
-  baseURL:
-    import.meta.env.VITE_API_BASE_URL ||
-    "https://queuingprojectapi.pythonanywhere.com",
+  baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 30_000,
 });
 

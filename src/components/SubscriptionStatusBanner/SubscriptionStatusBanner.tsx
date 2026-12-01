@@ -29,23 +29,11 @@ export type BannerSubscription = Partial<ApiSubscription> & {
   trial_start?: string | null;
 };
 
-type SubscriptionState =
-  | "trial"
-  | "trial_expiring"
-  | "trial_expired"
-  | "active"
-  | "expired"
-  | "pending"
-  | "unknown";
-
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
 
 const DAY_MS = 1000 * 60 * 60 * 24;
-
-const getEndIso = (sub: BannerSubscription) =>
-  sub.paid_until ?? sub.end_date ?? sub.expires_at ?? null;
 
 const daysUntil = (iso?: string | null): number | null => {
   if (!iso) return null;
@@ -78,33 +66,35 @@ const progressPct = (
   return Math.min(100, Math.max(0, pct));
 };
 
-const deriveState = (
-  sub: BannerSubscription | null | undefined,
-): SubscriptionState => {
+const deriveState = (sub: BannerSubscription | null | undefined) => {
   if (!sub) return "unknown";
 
-  const status = (sub.status ?? "").toLowerCase();
+  const status = String(sub.status ?? "").toLowerCase();
+  const endIso = sub.paid_until ?? sub.end_date ?? sub.expires_at ?? null;
+  const endDays = daysUntil(endIso);
+  const trialDays = daysUntil(sub.trial_end);
 
   if (status === "pending" || status === "awaiting_review") return "pending";
-  if (status === "rejected") return "expired";
 
-  const trialDays = daysUntil(sub.trial_end);
-  const endDays = daysUntil(getEndIso(sub));
+  if (sub.can_use_panel === false || status === "blocked") {
+    if (trialDays !== null && trialDays < 0) return "trial_expired";
+    return "expired";
+  }
 
-  const paid =
-    status === "paid" || sub.active === true || sub.is_active === true;
-
-  if (paid && (endDays === null || endDays > 0)) return "active";
-
-  if (sub.trial_end) {
-    if (trialDays === null) return "unknown";
-    if (trialDays < 0) return "trial_expired";
-    if (trialDays <= 3) return "trial_expiring";
+  if (status === "trial") {
+    const d =
+      typeof sub.days_remaining === "number" ? sub.days_remaining : trialDays;
+    if (d !== null && d < 0) return "trial_expired";
+    if (d !== null && d <= 3) return "trial_expiring";
     return "trial";
   }
 
-  if (endDays !== null && endDays <= 0) return "expired";
-  if (status === "expired") return "expired";
+  if (status === "paid" || sub.can_use_panel === true) {
+    const d =
+      typeof sub.days_remaining === "number" ? sub.days_remaining : endDays;
+    if (d !== null && d <= 0) return "expired";
+    return "active";
+  }
 
   return "unknown";
 };
